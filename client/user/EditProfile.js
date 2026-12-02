@@ -1,53 +1,71 @@
-import React, {useEffect, useState} from 'react'
+import React, { useEffect, useState } from 'react'
 import Card from '@material-ui/core/Card'
-import CardActions from '@material-ui/core/CardActions'
 import CardContent from '@material-ui/core/CardContent'
 import Button from '@material-ui/core/Button'
 import TextField from '@material-ui/core/TextField'
 import Typography from '@material-ui/core/Typography'
-import Icon from '@material-ui/core/Icon'
 import Avatar from '@material-ui/core/Avatar'
-import FileUpload from '@material-ui/icons/AddPhotoAlternate'
+import Chip from '@material-ui/core/Chip'
+import ErrorOutlineRoundedIcon from '@material-ui/icons/ErrorOutlineRounded'
+import AddPhotoAlternateRoundedIcon from '@material-ui/icons/AddPhotoAlternateRounded'
 import { makeStyles } from '@material-ui/core/styles'
 import auth from './../auth/auth-helper'
-import {read, update} from './api-user.js'
-import {Redirect} from 'react-router-dom'
+import { apiUrl } from './../config'
+import { read, update } from './api-user.js'
+import { Redirect, Link } from 'react-router-dom'
 
-const useStyles = makeStyles(theme => ({
+const useStyles = makeStyles((theme) => ({
+  container: {
+    maxWidth: 520,
+    margin: '0 auto',
+    padding: theme.spacing(5, 2),
+  },
   card: {
-    maxWidth: 600,
-    margin: 'auto',
+    borderRadius: 18,
+    padding: theme.spacing(2),
+  },
+  header: {
     textAlign: 'center',
-    marginTop: theme.spacing(5),
-    paddingBottom: theme.spacing(2)
+    marginBottom: theme.spacing(3),
   },
-  title: {
-    margin: theme.spacing(2),
-    color: theme.palette.protectedTitle
-  },
-  error: {
-    verticalAlign: 'middle'
-  },
-  textField: {
-    marginLeft: theme.spacing(1),
-    marginRight: theme.spacing(1),
-    width: 300
-  },
-  submit: {
-    margin: 'auto',
-    marginBottom: theme.spacing(2)
+  avatarWrap: {
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    gap: theme.spacing(1.5),
+    marginBottom: theme.spacing(3),
   },
   bigAvatar: {
-    width: 60,
-    height: 60,
-    margin: 'auto'
+    width: 84,
+    height: 84,
+    border: '3px solid #e2e8f0',
   },
-  input: {
-    display: 'none'
+  inputHidden: {
+    display: 'none',
   },
-  filename:{
-    marginLeft:'10px'
-  }
+  field: {
+    marginBottom: theme.spacing(2),
+    '& .MuiOutlinedInput-root': {
+      borderRadius: 12,
+    },
+  },
+  errorBanner: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 8,
+    padding: theme.spacing(1.25, 1.5),
+    borderRadius: 10,
+    backgroundColor: 'rgba(244, 63, 94, 0.08)',
+    color: theme.palette.error.main,
+    fontSize: '0.88rem',
+    marginBottom: theme.spacing(2),
+  },
+  actions: {
+    display: 'flex',
+    justifyContent: 'flex-end',
+    gap: theme.spacing(1.5),
+    marginTop: theme.spacing(1),
+  },
 }))
 
 export default function EditProfile({ match }) {
@@ -60,7 +78,7 @@ export default function EditProfile({ match }) {
     password: '',
     redirectToProfile: false,
     error: '',
-    id: ''
+    id: '',
   })
   const jwt = auth.isAuthenticated()
 
@@ -68,90 +86,164 @@ export default function EditProfile({ match }) {
     const abortController = new AbortController()
     const signal = abortController.signal
 
-    read({
-      userId: match.params.userId
-    }, {t: jwt.token}, signal).then((data) => {
-      if (data & data.error) {
-        setValues({...values, error: data.error})
-      } else {
-        setValues({...values, id: data._id, name: data.name, email: data.email, about: data.about})
+    read(
+      { userId: match.params.userId },
+      { t: jwt.token },
+      signal
+    ).then((data) => {
+      if (data && data.error) {
+        setValues((prev) => ({ ...prev, error: data.error }))
+      } else if (data) {
+        setValues((prev) => ({
+          ...prev,
+          id: data._id,
+          name: data.name || '',
+          email: data.email || '',
+          about: data.about || '',
+        }))
       }
     })
-    return function cleanup(){
+
+    return function cleanup() {
       abortController.abort()
     }
-
   }, [match.params.userId])
-  
-  const clickSubmit = () => {
+
+  const clickSubmit = (e) => {
+    e.preventDefault()
     let userData = new FormData()
     values.name && userData.append('name', values.name)
     values.email && userData.append('email', values.email)
-    values.passoword && userData.append('passoword', values.passoword)
-    values.about && userData.append('about', values.about)
+    values.password && userData.append('password', values.password)
+    values.about !== undefined && userData.append('about', values.about)
     values.photo && userData.append('photo', values.photo)
-    update({
-      userId: match.params.userId
-    }, {
-      t: jwt.token
-    }, userData).then((data) => {
+
+    update(
+      { userId: match.params.userId },
+      { t: jwt.token },
+      userData
+    ).then((data) => {
       if (data && data.error) {
-        setValues({...values, error: data.error})
+        setValues((prev) => ({ ...prev, error: data.error }))
       } else {
-        setValues({...values, 'redirectToProfile': true})
+        setValues((prev) => ({ ...prev, redirectToProfile: true }))
       }
     })
   }
-  const handleChange = name => event => {
-    const value = name === 'photo'
-      ? event.target.files[0]
-      : event.target.value
-    //userData.set(name, value)
-    setValues({...values, [name]: value })
+
+  const handleChange = (name) => (event) => {
+    const value = name === 'photo' ? event.target.files[0] : event.target.value
+    setValues((prev) => ({ ...prev, [name]: value, error: '' }))
   }
-    const photoUrl = values.id
-                 ? `/api/users/photo/${values.id}?${new Date().getTime()}`
-                 : '/api/users/defaultphoto'
-    if (values.redirectToProfile) {
-      return (<Redirect to={'/user/' + values.id}/>)
-    }
-    return (
+
+  const photoUrl = values.id
+    ? apiUrl(`/api/users/photo/${values.id}?${new Date().getTime()}`)
+    : apiUrl('/api/users/defaultphoto')
+
+  if (values.redirectToProfile) {
+    return <Redirect to={'/user/' + values.id} />
+  }
+
+  return (
+    <div className={classes.container}>
       <Card className={classes.card}>
         <CardContent>
-          <Typography variant="h6" className={classes.title}>
-            Edit Profile
-          </Typography>
-          <Avatar src={photoUrl} className={classes.bigAvatar}/><br/>
-          <input accept="image/*" onChange={handleChange('photo')} className={classes.input} id="icon-button-file" type="file" />
-          <label htmlFor="icon-button-file">
-            <Button variant="contained" color="default" component="span">
-              Upload
-              <FileUpload/>
-            </Button>
-          </label> <span className={classes.filename}>{values.photo ? values.photo.name : ''}</span><br/>
-          <TextField id="name" label="Name" className={classes.textField} value={values.name} onChange={handleChange('name')} margin="normal"/><br/>
-          <TextField
-            id="multiline-flexible"
-            label="About"
-            multiline
-            rows="2"
-            value={values.about}
-            onChange={handleChange('about')}
-            className={classes.textField}
-            margin="normal"
-          /><br/>
-          <TextField id="email" type="email" label="Email" className={classes.textField} value={values.email} onChange={handleChange('email')} margin="normal"/><br/>
-          <TextField id="password" type="password" label="Password" className={classes.textField} value={values.password} onChange={handleChange('password')} margin="normal"/>
-          <br/> {
-            values.error && (<Typography component="p" color="error">
-              <Icon color="error" className={classes.error}>error</Icon>
-              {values.error}
-            </Typography>)
-          }
+          <div className={classes.header}>
+            <Typography variant="h5">Edit Profile</Typography>
+            <Typography variant="body2" color="textSecondary">
+              Update your public profile and account details
+            </Typography>
+          </div>
+
+          <div className={classes.avatarWrap}>
+            <Avatar src={photoUrl} className={classes.bigAvatar} />
+            <input
+              accept="image/*"
+              onChange={handleChange('photo')}
+              className={classes.inputHidden}
+              id="icon-button-file"
+              type="file"
+            />
+            <label htmlFor="icon-button-file">
+              <Button
+                variant="outlined"
+                size="small"
+                component="span"
+                startIcon={<AddPhotoAlternateRoundedIcon />}
+              >
+                Change Photo
+              </Button>
+            </label>
+            {values.photo && (
+              <Chip
+                size="small"
+                label={values.photo.name}
+                onDelete={() => setValues((prev) => ({ ...prev, photo: '' }))}
+              />
+            )}
+          </div>
+
+          <form onSubmit={clickSubmit}>
+            <TextField
+              id="name"
+              label="Full Name"
+              variant="outlined"
+              fullWidth
+              className={classes.field}
+              value={values.name}
+              onChange={handleChange('name')}
+            />
+            <TextField
+              id="multiline-flexible"
+              label="About"
+              multiline
+              rows={3}
+              variant="outlined"
+              fullWidth
+              placeholder="Tell people a bit about yourself..."
+              value={values.about}
+              onChange={handleChange('about')}
+              className={classes.field}
+            />
+            <TextField
+              id="email"
+              type="email"
+              label="Email"
+              variant="outlined"
+              fullWidth
+              className={classes.field}
+              value={values.email}
+              onChange={handleChange('email')}
+            />
+            <TextField
+              id="password"
+              type="password"
+              label="New Password (optional)"
+              variant="outlined"
+              fullWidth
+              className={classes.field}
+              value={values.password}
+              onChange={handleChange('password')}
+            />
+
+            {values.error && (
+              <div className={classes.errorBanner}>
+                <ErrorOutlineRoundedIcon fontSize="small" />
+                <span>{values.error}</span>
+              </div>
+            )}
+
+            <div className={classes.actions}>
+              <Link to={'/user/' + (values.id || match.params.userId)}>
+                <Button variant="outlined">Cancel</Button>
+              </Link>
+              <Button color="primary" variant="contained" type="submit">
+                Save Changes
+              </Button>
+            </div>
+          </form>
         </CardContent>
-        <CardActions>
-          <Button color="primary" variant="contained" onClick={clickSubmit} className={classes.submit}>Submit</Button>
-        </CardActions>
       </Card>
-    )
+    </div>
+  )
 }

@@ -1,6 +1,8 @@
+import { apiUrl } from './../config'
+
 const signin = async (user) => {
   try {
-    let response = await fetch('/auth/signin/', {
+    let response = await fetch(apiUrl('/auth/signin/'), {
       method: 'POST',
       headers: {
         'Accept': 'application/json',
@@ -12,12 +14,16 @@ const signin = async (user) => {
     return await response.json()
   } catch(err) {
     console.log(err)
+    return { error: 'Unable to reach the server. Please try again.' }
   }
 }
 
 const signout = async () => {
   try {
-    let response = await fetch('/auth/signout/', { method: 'GET' })
+    let response = await fetch(apiUrl('/auth/signout/'), {
+      method: 'GET',
+      credentials: 'include'
+    })
     return await response.json()
   } catch(err) {
     console.log(err)

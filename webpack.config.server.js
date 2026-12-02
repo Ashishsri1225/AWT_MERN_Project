@@ -1,4 +1,5 @@
 const path = require('path')
+const webpack = require('webpack')
 const nodeExternals = require('webpack-node-externals')
 const CURRENT_WORKING_DIR = process.cwd()
 
@@ -9,7 +10,7 @@ const config = {
     output: {
         path: path.join(CURRENT_WORKING_DIR , '/dist/'),
         filename: "server.generated.js",
-        publicPath: '/dist/',
+        publicPath: '/',
         libraryTarget: "commonjs2"
     },
     externals: [nodeExternals()],
@@ -25,7 +26,12 @@ const config = {
                 use: 'file-loader'
             }
         ]
-    }
+    },
+    plugins: [
+        new webpack.DefinePlugin({
+            'process.env.REACT_APP_API_URL': JSON.stringify(process.env.REACT_APP_API_URL || '')
+        })
+    ]
 }
 
 module.exports = config

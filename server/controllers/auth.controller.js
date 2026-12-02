@@ -25,7 +25,9 @@ const signin = async (req, res) => {
     }, config.jwtSecret)
 
     res.cookie("t", token, {
-      expire: new Date() + 9999
+      expire: new Date() + 9999,
+      sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
+      secure: process.env.NODE_ENV === 'production'
     })
 
     return res.json({

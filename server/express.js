@@ -26,8 +26,9 @@ import devBundle from './devBundle'
 const CURRENT_WORKING_DIR = process.cwd()
 const app = express()
 
-//comment out before building for production
-devBundle.compile(app)
+if (process.env.NODE_ENV === 'development') {
+  devBundle.compile(app)
+}
 
 // parse body params and attache them to req.body
 app.use(bodyParser.json())
@@ -36,10 +37,30 @@ app.use(cookieParser())
 app.use(compress())
 // secure apps by setting various HTTP headers
 app.use(helmet())
-// enable CORS - Cross Origin Resource Sharing
-app.use(cors())
 
-app.use('/dist', express.static(path.join(CURRENT_WORKING_DIR, 'dist')))
+// enable CORS - Cross Origin Resource Sharing
+const allowedOrigins = (process.env.CLIENT_URL || '')
+  .split(',')
+  .map(origin => origin.trim())
+  .filter(Boolean)
+
+app.use(cors({
+  origin: (origin, callback) => {
+    if (!origin || allowedOrigins.length === 0 || allowedOrigins.includes(origin)) {
+      return callback(null, true)
+    }
+    return callback(new Error('Not allowed by CORS'))
+  },
+  credentials: true
+}))
+
+app.use(express.static(path.join(CURRENT_WORKING_DIR, 'dist'), { index: false }))
+app.use('/dist', express.static(path.join(CURRENT_WORKING_DIR, 'dist'), { index: false }))
+
+// Health check for Render
+app.get('/api/health', (req, res) => {
+  res.status(200).json({ status: 'ok', timestamp: new Date().toISOString() })
+})
 
 // mount routes
 app.use('/', userRoutes)
