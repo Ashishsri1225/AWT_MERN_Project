@@ -1,4 +1,3 @@
-const path = require('path')
 const { execSync } = require('child_process')
 
 const target = process.argv[2] || 'all'
@@ -12,7 +11,7 @@ const env = {
   NODE_OPTIONS: nodeOptions
 }
 
-const webpackCli = path.join(process.cwd(), 'node_modules', 'webpack-cli', 'bin', 'cli.js')
+const webpackCli = require.resolve('webpack-cli/bin/cli.js')
 
 const run = (args) => {
   const cmd = `"${process.execPath}" "${webpackCli}" ${args}`
