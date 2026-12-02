@@ -1,3 +1,4 @@
+const path = require('path')
 const { execSync } = require('child_process')
 
 const target = process.argv[2] || 'all'
@@ -11,15 +12,18 @@ const env = {
   NODE_OPTIONS: nodeOptions
 }
 
-const run = (cmd) => {
+const webpackCli = path.join(process.cwd(), 'node_modules', 'webpack-cli', 'bin', 'cli.js')
+
+const run = (args) => {
+  const cmd = `"${process.execPath}" "${webpackCli}" ${args}`
   console.log(`> ${cmd}`)
   execSync(cmd, { stdio: 'inherit', env })
 }
 
 if (target === 'client' || target === 'all') {
-  run('npx webpack --config webpack.config.client.production.js')
+  run('--config webpack.config.client.production.js')
 }
 
 if (target === 'server' || target === 'all') {
-  run('npx webpack --mode=production --config webpack.config.server.js')
+  run('--mode=production --config webpack.config.server.js')
 }
