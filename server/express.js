@@ -21,12 +21,11 @@ import theme from './../client/theme'
 //end
 
 //comment out before building for production
-import devBundle from './devBundle'
-
 const CURRENT_WORKING_DIR = process.cwd()
 const app = express()
 
 if (process.env.NODE_ENV === 'development') {
+  const devBundle = require('./devBundle').default
   devBundle.compile(app)
 }
 
